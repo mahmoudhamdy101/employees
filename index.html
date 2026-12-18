@@ -54,6 +54,25 @@ textarea.inp{min-height:80px}
 .menu .btn{text-align:right;padding:14px 16px}
 .badge{display:inline-block;background:#e8edf3;color:var(--p);border-radius:8px;padding:2px 8px;font-size:12.5px}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:14.5px;max-width:90%;text-align:center}
+.qrbox{text-align:center;margin:14px 0 4px}
+.qrbox svg{width:170px;height:170px}
+.qrbox .c{font-size:12.5px;color:var(--mut);direction:ltr;margin-top:2px}
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  .pgrid{display:grid;grid-template-columns:85mm 85mm;grid-auto-rows:54mm;gap:4mm 6mm;justify-content:center}
+  .card{border:0.4mm solid #1f4e79;border-radius:3mm;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid;page-break-inside:avoid}
+  .card .ct{background:#1f4e79;color:#fff;font-size:10pt;font-weight:700;padding:1.6mm 3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .card .cb{flex:1;display:flex;align-items:center;gap:3mm;padding:2mm 3mm}
+  .card .cq svg{width:36mm;height:36mm;display:block}
+  .card .ci{flex:1}
+  .card .cn{font-size:12pt;font-weight:800;line-height:1.35}
+  .card .cd{font-size:10pt;color:#333;margin-top:1.5mm}
+  .card .cc{font-size:7.5pt;color:#666;margin-top:2mm;direction:ltr;text-align:right}
+}
 .info{background:#f6f8fb;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;line-height:1.8;font-size:14.5px;margin-top:8px}
 </style>
 </head>
@@ -131,8 +150,10 @@ textarea.inp{min-height:80px}
 
 <div id="modal" class="modal hide" onclick="if(event.target===this)closeModal()"><div id="sheet" class="sheet"></div></div>
 <input id="hidFile" type="file" class="hide">
+<div id="printArea"></div>
 
 <script src="xlsx.full.min.js"></script>
+<script src="qrcode.js"></script>
 <script>
 "use strict";
 /* ================= التخزين (IndexedDB) ================= */
@@ -202,7 +223,9 @@ function lockView(which){$('vMain').classList.add('hide');$('vLock').classList.r
 function showFirst(){lockView('lkFirst');}
 function showSetup(r){lockView(r==='admin'?'lkAdmin':'lkViewer');}
 
+let pendingOpen=null;
 async function boot(){
+  try{const u=new URL(location.href);pendingOpen=u.searchParams.get('e');if(pendingOpen)history.replaceState(null,'',location.pathname);}catch(e){}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   meta=await kvGet('meta');
@@ -256,6 +279,8 @@ function enterMain(){
   $('roleBadge').textContent=S.role==='admin'?'مدير':'مشاهدة';
   $('fab').classList.toggle('hide',S.role!=='admin');
   buildIndex();fillDepts();render();
+  if(pendingOpen){const id=pendingOpen;pendingOpen=null;
+    if(S.emps.find(x=>x.id===id))openView(id);else toast('الكارت ده لموظف مش موجود في البيانات اللي على الموبايل ده',4000);}
   if(S.role==='admin'&&S.emps.length&&Date.now()-(S.lastBackup||0)>7*86400000)
     setTimeout(()=>toast('بقالك أكتر من أسبوع من غير نسخة احتياطية. من القائمة ← إرسال ملف تحديث',4500),800);
 }
@@ -277,6 +302,7 @@ function filtered(){
   let res=S.emps.filter(e=>{
     if(dept&&((e.dept||'').trim()||'—')!==dept)return false;
     if(!words.length)return true;
+    if(e.id===raw.trim())return true;
     if(qd.length>=3&&/^\d+$/.test(q.replace(/ /g,''))&&(e.nid||'').includes(qd))return true;
     return words.every(w=>e._n.includes(w))||words.every(w=>(e._n+' '+e._a).includes(w));
   });
@@ -314,6 +340,8 @@ function openView(id){
    <div class="row"><span class="k">العنوان</span><span class="v">${esc(e.address)||'—'}</span></div>
    <div class="row"><span class="k">الجهة</span><span class="v">${esc(e.dept)||'—'}</span></div>
    ${e.notes?`<div class="row"><span class="k">ملاحظات</span><span class="v">${esc(e.notes)}</span></div>`:''}
+   <div class="qrbox">${qrSvg(cardUrl(e.id))}<div class="c">كود الكارت: ${esc(e.id)}</div></div>
+   <div class="two"><button class="btn sec" onclick="printCards([S.emps.find(x=>x.id==='${e.id}')])">🖨 طباعة الكارت</button><button class="btn sec" onclick="shareCard('${e.id}')">📤 صورة الكارت</button></div>
    ${S.role==='admin'?`<div class="two"><button class="btn" onclick="openEdit('${e.id}')">✏ تعديل</button><button class="btn red" onclick="delEmp('${e.id}')">🗑 حذف</button></div>`:''}
    <button class="btn sec" onclick="closeModal()">إغلاق</button>`);
 }
@@ -364,6 +392,7 @@ function openMenu(){
    ${A?`<button class="btn" onclick="pickExcel()">📥 استيراد من إكسل</button>
    <button class="btn" onclick="shareUpdate()">📤 إرسال ملف تحديث / نسخة احتياطية</button>`:`<button class="btn" onclick="pickUpdate()">🔄 فتح ملف تحديث جديد</button>`}
    <button class="btn sec" onclick="exportExcel()">📊 تصدير إكسل (حسب البحث الحالي)</button>
+   <button class="btn sec" onclick="printDialog()">🖨 طباعة كروت QR (حسب البحث الحالي)</button>
    ${A?`<button class="btn sec" onclick="pickUpdate()">♻ استرجاع من نسخة احتياطية</button>
    <button class="btn sec" onclick="changePw()">🔑 تغيير الباسورد</button>`:''}
    <button class="btn sec" onclick="lockNow()">🔒 قفل التطبيق دلوقتي</button>
@@ -416,7 +445,8 @@ function pickExcel(){pickFile(async f=>{
 async function doImport(mode){
   if(!pending)return;const now=Date.now();
   if(mode==='replace'){if(S.emps.length&&!confirm('هيتمسح كل الموجود ويتحط الملف الجديد. متأكد؟'))return;
-    S.emps=pending.map(x=>Object.assign({id:uid(),updatedAt:now},x));}
+    const old={};S.emps.forEach(e=>{if(e.nid)old[e.nid]=e.id;});const used={};
+    S.emps=pending.map(x=>{let id=x.nid&&old[x.nid];if(!id||used[id])id=uid();used[id]=1;return Object.assign({id,updatedAt:now},x);});} // نفس الكود للموظف عشان الكروت المطبوعة تفضل شغالة
   else{const byNid={};S.emps.forEach(e=>{if(e.nid)byNid[e.nid]=e;});
     pending.forEach(x=>{const e=x.nid&&byNid[x.nid];
       if(e){for(const k of ['name','birth','address','dept','notes'])if(x[k])e[k]=x[k];e.updatedAt=now;}
@@ -486,6 +516,50 @@ async function wipeAll(){
   if(!confirm('هيتمسح كل الموظفين من الموبايل ده. متأكد؟'))return;
   if(prompt('عشان تأكد، اكتب كلمة: حذف')!=='حذف')return;
   S.emps=[];await save();fillDepts();render();closeModal();toast('اتمسح كل شيء');
+}
+
+/* ================= كروت QR ================= */
+function cardUrl(id){return location.origin+location.pathname.replace(/index\.html$/,'')+'?e='+encodeURIComponent(id);}
+function qrMatrix(text){const q=qrcode(0,'M');q.addData(text);q.make();return q;}
+function qrSvg(text){const q=qrMatrix(text),n=q.getModuleCount(),m=2;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;}
+function cardTitle(){try{return localStorage.getItem('cardTitle')||'بطاقة موظف';}catch(e){return 'بطاقة موظف';}}
+function printDialog(){
+  const list=filtered();
+  if(!list.length){toast('مفيش موظفين في البحث الحالي');return;}
+  openModal(`<h2>طباعة كروت QR</h2>
+   <div class="info">هيتطبع <b>${list.length}</b> كارت (حسب البحث والجهة المختارين دلوقتي)<br>كل ورقة A4 فيها 10 كروت ← حوالي <b>${Math.ceil(list.length/10)}</b> ورقة</div>
+   <label>العنوان اللي فوق الكارت</label><input id="ctTitle" class="inp" value="${esc(cardTitle())}">
+   <div class="hint">الكارت عليه: الاسم والجهة والـ QR بس. الرقم القومي والعنوان مش بيتطبعوا.</div>
+   <button class="btn" onclick="printCards(filtered())">🖨 طباعة / حفظ PDF</button>
+   <button class="btn sec" onclick="openMenu()">رجوع</button>`);
+}
+function printCards(list){
+  const t=$('ctTitle');if(t){try{localStorage.setItem('cardTitle',t.value.trim()||'بطاقة موظف');}catch(e){}}
+  const title=esc(cardTitle());
+  $('printArea').innerHTML=`<div class="pgrid">`+list.map(e=>`<div class="card"><div class="ct">${title}</div><div class="cb">
+    <div class="cq">${qrSvg(cardUrl(e.id))}</div><div class="ci"><div class="cn">${esc(e.name)}</div>${e.dept?`<div class="cd">${esc(e.dept)}</div>`:''}<div class="cc">${esc(e.id)}</div></div></div></div>`).join('')+`</div>`;
+  setTimeout(()=>{window.print();},300);
+}
+window.addEventListener('afterprint',()=>{$('printArea').innerHTML='';});
+async function shareCard(id){
+  const e=S.emps.find(x=>x.id===id);if(!e)return;
+  const W=1012,H=638,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#1f4e79';g.fillRect(0,0,W,110);
+  g.direction='rtl';g.textAlign='right';g.fillStyle='#fff';g.font='bold 52px system-ui,Arial';g.fillText(cardTitle(),W-40,74);
+  const q=qrMatrix(cardUrl(id)),n=q.getModuleCount(),sz=420,cell=Math.floor(sz/n),qx=40,qy=150;
+  g.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect(qx+c*cell,qy+r*cell,cell,cell);
+  g.fillStyle='#111';g.font='bold 54px system-ui,Arial';
+  // لف الاسم على سطرين لو طويل
+  const words=e.name.split(' ');let lines=[''],maxW=W-qx-n*cell-90;
+  words.forEach(w=>{const t=(lines[lines.length-1]+' '+w).trim();if(g.measureText(t).width>maxW&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=t;});
+  lines.slice(0,3).forEach((l,i)=>g.fillText(l,W-40,230+i*70));
+  g.fillStyle='#444';g.font='42px system-ui,Arial';if(e.dept)g.fillText(e.dept,W-40,230+Math.min(lines.length,3)*70+30);
+  g.fillStyle='#777';g.font='28px monospace';g.textAlign='right';g.direction='ltr';g.fillText(e.id,W-40,H-40);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const file=new File([blob],`كارت-${e.name.slice(0,30)}.png`,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return;}catch(x){if(x.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 
 boot();
