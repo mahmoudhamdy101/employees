@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>بيانات الموظفين</title>
+<style>
+:root{--p:#1f4e79;--p2:#2e6da4;--bg:#f2f4f7;--card:#fff;--txt:#1b1f24;--mut:#6b7380;--bd:#dde1e7;--red:#c0392b;--grn:#1e8449;--amb:#b9770e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px}
+button,input,select,textarea{font:inherit}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--p);color:#fff;padding:10px 12px 12px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.hrow{display:flex;align-items:center;gap:8px}
+.hrow h1{font-size:18px;margin:0;flex:1}
+.ib{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;padding:8px 12px;font-size:15px}
+.search{margin-top:10px;position:relative}
+.search input{width:100%;padding:12px 14px;border-radius:12px;border:0;font-size:17px;outline:none}
+.search .clr{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;background:#e6e9ee;border-radius:50%;width:28px;height:28px;color:#444}
+.filt{display:flex;gap:8px;margin-top:8px}
+.filt select{flex:1;padding:9px;border-radius:10px;border:0;background:#fff}
+main{padding:10px 12px 90px}
+.cnt{color:var(--mut);font-size:14px;margin:4px 2px 8px}
+.item{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);display:block;width:100%;text-align:right}
+.item .n{font-weight:700;font-size:16.5px}
+.item .s{color:var(--mut);font-size:13.5px;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px}
+mark{background:#fde68a;border-radius:3px;padding:0 1px}
+.fab{position:fixed;bottom:18px;left:18px;width:58px;height:58px;border-radius:50%;background:var(--p2);color:#fff;border:0;font-size:30px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.empty{text-align:center;color:var(--mut);padding:40px 10px;line-height:1.9}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:var(--p2);color:#fff;font-size:16px;margin-top:10px}
+.btn.sec{background:#e8edf3;color:var(--p)}
+.btn.red{background:#fdecea;color:var(--red)}
+.btn.grn{background:var(--grn)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 22px}
+.sheet h2{margin:0 0 12px;font-size:19px;color:var(--p)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #eef0f3}
+.row .k{color:var(--mut);min-width:95px}
+.row .v{font-weight:600;text-align:left;word-break:break-word;white-space:pre-wrap}
+label{display:block;margin:12px 0 5px;color:#333;font-size:14.5px}
+.inp{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;font-size:16px;background:#fff}
+textarea.inp{min-height:80px}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.warn{font-size:13px;color:var(--amb);margin-top:4px}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+.two{display:flex;gap:8px}.two>*{flex:1}
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,var(--p),#163a5c)}
+.lockbox{background:#fff;border-radius:18px;padding:24px 20px;width:100%;max-width:380px}
+.lockbox h1{margin:0 0 6px;color:var(--p);font-size:22px;text-align:center}
+.lockbox p{color:var(--mut);text-align:center;margin:0 0 10px;line-height:1.7}
+.menu .btn{text-align:right;padding:14px 16px}
+.badge{display:inline-block;background:#e8edf3;color:var(--p);border-radius:8px;padding:2px 8px;font-size:12.5px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;font-size:14.5px;max-width:90%;text-align:center}
+.info{background:#f6f8fb;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;line-height:1.8;font-size:14.5px;margin-top:8px}
+</style>
+</head>
+<body>
+
+<!-- شاشة البداية / القفل -->
+<div id="vLock" class="lock hide">
+  <div class="lockbox">
+    <h1>بيانات الموظفين</h1>
+    <!-- أول تشغيل -->
+    <div id="lkFirst" class="hide">
+      <p>أول مرة تفتح التطبيق على الموبايل ده.<br>اختار نوع الجهاز:</p>
+      <button class="btn" onclick="showSetup('admin')">أنا المدير (هضيف وأعدّل البيانات)</button>
+      <button class="btn sec" onclick="showSetup('viewer')">مستخدم مشاهدة (هستلم ملف تحديث)</button>
+    </div>
+    <!-- إعداد المدير -->
+    <div id="lkAdmin" class="hide">
+      <p>اختار باسورد للتطبيق. هتحتاجه كل مرة تفتح، والمستخدمين التانيين هيحتاجوه عشان يفتحوا ملف التحديث.</p>
+      <label>الباسورد (6 حروف أو أرقام على الأقل)</label>
+      <input id="aP1" class="inp" type="password" autocomplete="new-password">
+      <label>اكتب الباسورد تاني للتأكيد</label>
+      <input id="aP2" class="inp" type="password" autocomplete="new-password">
+      <div class="warn">مهم: لو نسيت الباسورد مفيش أي طريقة لاسترجاع البيانات.</div>
+      <div id="aErr" class="err"></div>
+      <button class="btn" onclick="setupAdmin()">حفظ وبدء الاستخدام</button>
+      <button class="btn sec" onclick="showFirst()">رجوع</button>
+    </div>
+    <!-- إعداد المشاهد -->
+    <div id="lkViewer" class="hide">
+      <p>افتح ملف التحديث اللي المدير بعتهولك (على واتساب مثلاً) واكتب الباسورد اللي المدير قالهولك.</p>
+      <label>ملف التحديث</label>
+      <input id="vFile" class="inp" type="file">
+      <label>الباسورد</label>
+      <input id="vP" class="inp" type="password">
+      <div id="vErr" class="err"></div>
+      <button class="btn" onclick="setupViewer()">فتح الملف</button>
+      <button class="btn sec" onclick="showFirst()">رجوع</button>
+    </div>
+    <!-- القفل العادي -->
+    <div id="lkUnlock" class="hide">
+      <p>اكتب الباسورد للدخول</p>
+      <input id="uP" class="inp" type="password" onkeydown="if(event.key==='Enter')unlock()">
+      <div id="uErr" class="err"></div>
+      <button class="btn" onclick="unlock()">دخول</button>
+    </div>
+  </div>
+</div>
+
+<!-- الشاشة الرئيسية -->
+<div id="vMain" class="hide">
+  <header>
+    <div class="hrow">
+      <h1>بيانات الموظفين <span id="roleBadge" class="badge"></span></h1>
+      <button class="ib" onclick="openMenu()">☰ القائمة</button>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="ابحث بالاسم أو الرقم القومي أو العنوان..." oninput="onSearch()" autocomplete="off">
+      <button class="clr" onclick="clearSearch()">✕</button>
+    </div>
+    <div class="filt">
+      <select id="fDept" onchange="render()"></select>
+      <select id="fSort" onchange="render()">
+        <option value="name">ترتيب: الاسم</option>
+        <option value="age">ترتيب: السن (الأكبر)</option>
+        <option value="new">ترتيب: آخر تعديل</option>
+      </select>
+    </div>
+  </header>
+  <main>
+    <div id="cnt" class="cnt"></div>
+    <div id="list"></div>
+  </main>
+  <button id="fab" class="fab" onclick="openEdit()">+</button>
+</div>
+
+<div id="modal" class="modal hide" onclick="if(event.target===this)closeModal()"><div id="sheet" class="sheet"></div></div>
+<input id="hidFile" type="file" class="hide">
+
+<script src="xlsx.full.min.js"></script>
+<script>
+"use strict";
+/* ================= التخزين (IndexedDB) ================= */
+const DBN='empdb',ST='kv';
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kvGet(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(ST).objectStore(ST).get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error);});}
+async function kvSet(k,v){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(ST,'readwrite');tx.objectStore(ST).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+
+/* ================= التشفير ================= */
+const enc=new TextEncoder(),dec=new TextDecoder();
+function b64(buf){let s='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);}
+function unb64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function encryptObj(obj,key,salt){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(obj,(k,v)=>k[0]==='_'?undefined:v)));
+  return {salt:b64(salt),iv:b64(iv),data:b64(ct)};}
+async function decryptBlob(blob,pw){const salt=unb64(blob.salt);const key=await deriveKey(pw,salt);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(blob.iv)},key,unb64(blob.data));
+  return {obj:JSON.parse(dec.decode(pt)),key,salt};}
+
+/* ================= الحالة ================= */
+let S={role:null,key:null,salt:null,emps:[],updatedAt:0,lastBackup:0};
+let meta=null;
+
+async function save(touch=true){
+  if(touch)S.updatedAt=Date.now();
+  const blob=await encryptObj({emps:S.emps,updatedAt:S.updatedAt,lastBackup:S.lastBackup},S.key,S.salt);
+  await kvSet('vault',blob);
+}
+
+/* ================= أدوات النص والتاريخ ================= */
+const AD='٠١٢٣٤٥٦٧٨٩',PD='۰۱۲۳۴۵۶۷۸۹';
+function digits(s){return String(s??'').replace(/[٠-٩]/g,c=>AD.indexOf(c)).replace(/[۰-۹]/g,c=>PD.indexOf(c));}
+function norm(s){return digits(s).toLowerCase()
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,'')   // تشكيل وتطويل
+  .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+  .replace(/\s+/g,' ').trim();}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pad(n){return String(n).padStart(2,'0');}
+function validYMD(y,m,d){if(!(y>1900&&y<2100&&m>=1&&m<=12&&d>=1&&d<=31))return false;const t=new Date(Date.UTC(y,m-1,d));return t.getUTCMonth()===m-1;}
+// يحوّل أي شكل تاريخ لـ yyyy-mm-dd
+function parseDate(v){
+  if(v===null||v===undefined||v==='')return '';
+  if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());
+  if(typeof v==='number'&&v>1000&&v<80000){const t=new Date(Math.round((v-25569)*86400000));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate());}
+  let s=digits(v).trim();let m;
+  if((m=s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/))){const y=+m[1],mo=+m[2],d=+m[3];if(validYMD(y,mo,d))return y+'-'+pad(mo)+'-'+pad(d);}
+  if((m=s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/))){const d=+m[1],mo=+m[2],y=+m[3];if(validYMD(y,mo,d))return y+'-'+pad(mo)+'-'+pad(d);}
+  return s; // نسيبه زي ما هو لو مش مفهوم
+}
+function showDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:(s||'');}
+function age(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return null;const n=new Date();let a=n.getFullYear()-m[1];
+  if(n.getMonth()+1<+m[2]||(n.getMonth()+1==+m[2]&&n.getDate()<+m[3]))a--;return a;}
+// الرقم القومي المصري: (قرن)(سنة 2)(شهر 2)(يوم 2)(محافظة 2)...
+function nidBirth(nid){nid=digits(nid).replace(/\D/g,'');if(nid.length!==14)return '';const c=nid[0]==='2'?1900:nid[0]==='3'?2000:0;if(!c)return '';
+  const y=c+ +nid.substr(1,2),mo=+nid.substr(3,2),d=+nid.substr(5,2);return validYMD(y,mo,d)?y+'-'+pad(mo)+'-'+pad(d):'';}
+function nidGender(nid){nid=digits(nid).replace(/\D/g,'');if(nid.length!==14)return '';return (+nid[12])%2?'ذكر':'أنثى';}
+function cleanNid(v){let s=digits(v).replace(/\s/g,'');if(/^\d+(\.0+)?$/.test(s))s=s.replace(/\.0+$/,'');if(/e\+/i.test(s)){const n=Number(s);if(isFinite(n))s=BigInt(Math.round(n)).toString();}return s;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms);}
+const $=id=>document.getElementById(id);
+
+/* ================= البداية والقفل ================= */
+function lockView(which){$('vMain').classList.add('hide');$('vLock').classList.remove('hide');
+  ['lkFirst','lkAdmin','lkViewer','lkUnlock'].forEach(x=>$(x).classList.toggle('hide',x!==which));}
+function showFirst(){lockView('lkFirst');}
+function showSetup(r){lockView(r==='admin'?'lkAdmin':'lkViewer');}
+
+async function boot(){
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  meta=await kvGet('meta');
+  if(!meta){showFirst();return;}
+  lockView('lkUnlock');setTimeout(()=>$('uP').focus(),200);
+}
+
+async function setupAdmin(){
+  const p1=$('aP1').value,p2=$('aP2').value;$('aErr').textContent='';
+  if(p1.length<6){$('aErr').textContent='الباسورد لازم يكون 6 حروف أو أرقام على الأقل';return;}
+  if(p1!==p2){$('aErr').textContent='الباسوردين مش زي بعض';return;}
+  S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(p1,S.salt);S.role='admin';S.emps=[];
+  await save();meta={role:'admin'};await kvSet('meta',meta);$('aP1').value=$('aP2').value='';
+  enterMain();toast('تمام. ابدأ من القائمة ← استيراد من إكسل');
+}
+
+async function readUpdateFile(file,pw){
+  const txt=await file.text();let j;
+  try{j=JSON.parse(txt);}catch(e){throw new Error('الملف ده مش ملف تحديث صحيح');}
+  if(j.app!=='emp-db'||!j.data)throw new Error('الملف ده مش ملف تحديث صحيح');
+  try{return await decryptBlob(j,pw);}catch(e){throw new Error('الباسورد غلط');}
+}
+async function setupViewer(){
+  $('vErr').textContent='';const f=$('vFile').files[0],pw=$('vP').value;
+  if(!f){$('vErr').textContent='اختار الملف الأول';return;}
+  if(!pw){$('vErr').textContent='اكتب الباسورد';return;}
+  try{const r=await readUpdateFile(f,pw);
+    S.key=r.key;S.salt=r.salt;S.role='viewer';S.emps=r.obj.emps||[];
+    S.updatedAt=r.obj.updatedAt||Date.now();await save(false);
+    meta={role:'viewer'};await kvSet('meta',meta);$('vP').value='';
+    enterMain();toast(`تم تحميل ${S.emps.length} موظف`);
+  }catch(e){$('vErr').textContent=e.message;}
+}
+
+async function unlock(){
+  const pw=$('uP').value;$('uErr').textContent='';if(!pw)return;
+  try{const blob=await kvGet('vault');const r=await decryptBlob(blob,pw);
+    S.key=r.key;S.salt=r.salt;S.role=meta.role;S.emps=r.obj.emps||[];S.updatedAt=r.obj.updatedAt||0;S.lastBackup=r.obj.lastBackup||0;
+    $('uP').value='';enterMain();
+  }catch(e){$('uErr').textContent='الباسورد غلط';}
+}
+function lockNow(){S.key=null;S.emps=[];closeModal();lockView('lkUnlock');}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)hiddenAt=Date.now();
+  else if(S.key&&hiddenAt&&Date.now()-hiddenAt>3*60*1000)lockNow(); // يقفل لو سبت التطبيق أكتر من 3 دقايق
+});
+
+function enterMain(){
+  $('vLock').classList.add('hide');$('vMain').classList.remove('hide');
+  $('roleBadge').textContent=S.role==='admin'?'مدير':'مشاهدة';
+  $('fab').classList.toggle('hide',S.role!=='admin');
+  buildIndex();fillDepts();render();
+  if(S.role==='admin'&&S.emps.length&&Date.now()-(S.lastBackup||0)>7*86400000)
+    setTimeout(()=>toast('بقالك أكتر من أسبوع من غير نسخة احتياطية. من القائمة ← إرسال ملف تحديث',4500),800);
+}
+
+/* ================= البحث والعرض ================= */
+function buildIndex(){S.emps.forEach(e=>{e._n=norm(e.name);e._a=norm(e.address)+' '+norm(e.dept)+' '+norm(e.notes);});}
+function fillDepts(){
+  const cur=$('fDept').value;const m={};S.emps.forEach(e=>{const d=(e.dept||'').trim()||'—';m[d]=(m[d]||0)+1;});
+  const ks=Object.keys(m).sort((a,b)=>a.localeCompare(b,'ar'));
+  $('fDept').innerHTML=`<option value="">كل الجهات (${S.emps.length})</option>`+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${m[k]})</option>`).join('');
+  if(ks.includes(cur))$('fDept').value=cur;
+}
+let sTimer;function onSearch(){clearTimeout(sTimer);sTimer=setTimeout(render,150);}
+function clearSearch(){$('q').value='';render();$('q').focus();}
+let shown=100;
+function filtered(){
+  const raw=$('q').value,q=norm(raw),dept=$('fDept').value,sort=$('fSort').value;
+  const words=q?q.split(' '):[];const qd=digits(raw).replace(/\D/g,'');
+  let res=S.emps.filter(e=>{
+    if(dept&&((e.dept||'').trim()||'—')!==dept)return false;
+    if(!words.length)return true;
+    if(qd.length>=3&&/^\d+$/.test(q.replace(/ /g,''))&&(e.nid||'').includes(qd))return true;
+    return words.every(w=>e._n.includes(w))||words.every(w=>(e._n+' '+e._a).includes(w));
+  });
+  if(sort==='name')res.sort((a,b)=>{ if(words.length){const sa=a._n.startsWith(words[0])?0:1,sb=b._n.startsWith(words[0])?0:1;if(sa!==sb)return sa-sb;} return a._n.localeCompare(b._n,'ar');});
+  else if(sort==='age')res.sort((a,b)=>(a.birth||'9').localeCompare(b.birth||'9'));
+  else res.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  return res;
+}
+function render(more){
+  if(!more)shown=100;
+  const res=filtered();
+  $('cnt').textContent=S.emps.length?`${res.length} من ${S.emps.length} موظف`:'';
+  if(!S.emps.length){$('list').innerHTML=S.role==='admin'
+    ?`<div class="empty">لسه مفيش موظفين.<br>افتح <b>القائمة ← استيراد من إكسل</b><br>أو دوس <b>+</b> عشان تضيف موظف بإيدك.</div>`
+    :`<div class="empty">مفيش بيانات. اطلب ملف تحديث من المدير.</div>`;return;}
+  if(!res.length){$('list').innerHTML=`<div class="empty">مفيش نتيجة للبحث ده</div>`;return;}
+  $('list').innerHTML=res.slice(0,shown).map(e=>{const a=age(e.birth);
+    return `<button class="item" onclick="openView('${e.id}')"><div class="n">${esc(e.name)}</div><div class="s">${e.dept?`<span>🏢 ${esc(e.dept)}</span>`:''}${a!==null?`<span>🎂 ${a} سنة</span>`:''}${e.nid?`<span>🪪 ${esc(e.nid)}</span>`:''}</div></button>`;}).join('')
+    +(res.length>shown?`<button class="btn sec" onclick="shown+=100;render(true)">عرض المزيد (${res.length-shown} كمان)</button>`:'');
+}
+
+/* ================= النوافذ ================= */
+function openModal(html){$('sheet').innerHTML=html;$('modal').classList.remove('hide');$('sheet').scrollTop=0;}
+function closeModal(){$('modal').classList.add('hide');$('sheet').innerHTML='';}
+const F={name:'الاسم',birth:'تاريخ الميلاد',nid:'الرقم القومي',address:'العنوان',dept:'الجهة',notes:'ملاحظات'};
+
+function openView(id){
+  const e=S.emps.find(x=>x.id===id);if(!e)return;const a=age(e.birth);const nb=nidBirth(e.nid);
+  const mismatch=nb&&e.birth&&nb!==e.birth;
+  openModal(`<h2>${esc(e.name)}</h2>
+   <div class="row"><span class="k">تاريخ الميلاد</span><span class="v">${esc(showDate(e.birth))||'—'}${a!==null?` <span class="badge">${a} سنة</span>`:''}</span></div>
+   ${mismatch?`<div class="warn">⚠ تاريخ الميلاد مش مطابق للرقم القومي (الرقم القومي بيقول ${showDate(nb)})</div>`:''}
+   <div class="row"><span class="k">الرقم القومي</span><span class="v">${esc(e.nid)||'—'}</span></div>
+   ${nidGender(e.nid)?`<div class="row"><span class="k">النوع</span><span class="v">${nidGender(e.nid)}</span></div>`:''}
+   <div class="row"><span class="k">العنوان</span><span class="v">${esc(e.address)||'—'}</span></div>
+   <div class="row"><span class="k">الجهة</span><span class="v">${esc(e.dept)||'—'}</span></div>
+   ${e.notes?`<div class="row"><span class="k">ملاحظات</span><span class="v">${esc(e.notes)}</span></div>`:''}
+   ${S.role==='admin'?`<div class="two"><button class="btn" onclick="openEdit('${e.id}')">✏ تعديل</button><button class="btn red" onclick="delEmp('${e.id}')">🗑 حذف</button></div>`:''}
+   <button class="btn sec" onclick="closeModal()">إغلاق</button>`);
+}
+
+function openEdit(id){
+  if(S.role!=='admin')return;
+  const e=id?S.emps.find(x=>x.id===id):{name:'',birth:'',nid:'',address:'',dept:'',notes:''};
+  const depts=[...new Set(S.emps.map(x=>(x.dept||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  openModal(`<h2>${id?'تعديل بيانات موظف':'إضافة موظف جديد'}</h2>
+   <label>الاسم *</label><input id="eName" class="inp" value="${esc(e.name)}">
+   <label>الرقم القومي</label><input id="eNid" class="inp" inputmode="numeric" maxlength="14" value="${esc(e.nid)}" oninput="nidTyped()">
+   <div id="nidMsg" class="hint">14 رقم. لو كتبته، تاريخ الميلاد هيتملى لوحده.</div>
+   <label>تاريخ الميلاد</label><input id="eBirth" class="inp" type="date" value="${/^\d{4}-\d{2}-\d{2}$/.test(e.birth)?e.birth:''}">
+   ${e.birth&&!/^\d{4}-\d{2}-\d{2}$/.test(e.birth)?`<div class="warn">القيمة القديمة "${esc(e.birth)}" مش تاريخ مفهوم، صححها.</div>`:''}
+   <label>العنوان</label><input id="eAddr" class="inp" value="${esc(e.address)}">
+   <label>الجهة</label><input id="eDept" class="inp" list="deptList" value="${esc(e.dept)}">
+   <datalist id="deptList">${depts.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+   <label>ملاحظات</label><textarea id="eNotes" class="inp">${esc(e.notes)}</textarea>
+   <div id="eErr" class="err"></div>
+   <button class="btn grn" onclick="saveEmp('${id||''}')">💾 حفظ</button>
+   <button class="btn sec" onclick="${id?`openView('${id}')`:'closeModal()'}">إلغاء</button>`);
+  if(!id)setTimeout(()=>$('eName').focus(),150);
+}
+function nidTyped(){const v=digits($('eNid').value).replace(/\D/g,'');$('eNid').value=v;
+  if(v.length===14){const b=nidBirth(v);if(b){if(!$('eBirth').value)$('eBirth').value=b;$('nidMsg').textContent='✓ رقم سليم — مواليد '+showDate(b)+' — '+nidGender(v);$('nidMsg').className='hint';}
+    else{$('nidMsg').textContent='⚠ الرقم ده مش مظبوط (تاريخ الميلاد اللي فيه غلط)';$('nidMsg').className='warn';}}
+  else{$('nidMsg').textContent=`${v.length} من 14 رقم`;$('nidMsg').className='hint';}}
+async function saveEmp(id){
+  const o={name:$('eName').value.trim(),nid:digits($('eNid').value).replace(/\D/g,''),birth:$('eBirth').value,
+    address:$('eAddr').value.trim(),dept:$('eDept').value.trim(),notes:$('eNotes').value.trim()};
+  if(!o.name){$('eErr').textContent='الاسم مطلوب';return;}
+  if(o.nid&&o.nid.length!==14){$('eErr').textContent='الرقم القومي لازم يكون 14 رقم (أو سيبه فاضي)';return;}
+  const dup=o.nid&&S.emps.find(x=>x.nid===o.nid&&x.id!==id);
+  if(dup){$('eErr').textContent='الرقم القومي ده متسجل قبل كده باسم: '+dup.name;return;}
+  if(id){const e=S.emps.find(x=>x.id===id);Object.assign(e,o,{updatedAt:Date.now()});}
+  else{S.emps.push(Object.assign({id:uid(),updatedAt:Date.now()},o));id=S.emps[S.emps.length-1].id;}
+  buildIndex();await save();fillDepts();render();openView(id);toast('اتحفظ ✓');
+}
+async function delEmp(id){const e=S.emps.find(x=>x.id===id);
+  if(!confirm(`متأكد إنك عايز تحذف "${e.name}"؟ مش هينفع ترجعه.`))return;
+  S.emps=S.emps.filter(x=>x.id!==id);await save();fillDepts();render();closeModal();toast('اتحذف');}
+
+/* ================= القائمة ================= */
+function fmtTime(t){if(!t)return 'لسه';const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function openMenu(){
+  const A=S.role==='admin';
+  openModal(`<h2>القائمة</h2><div class="menu">
+   ${A?`<button class="btn" onclick="pickExcel()">📥 استيراد من إكسل</button>
+   <button class="btn" onclick="shareUpdate()">📤 إرسال ملف تحديث / نسخة احتياطية</button>`:`<button class="btn" onclick="pickUpdate()">🔄 فتح ملف تحديث جديد</button>`}
+   <button class="btn sec" onclick="exportExcel()">📊 تصدير إكسل (حسب البحث الحالي)</button>
+   ${A?`<button class="btn sec" onclick="pickUpdate()">♻ استرجاع من نسخة احتياطية</button>
+   <button class="btn sec" onclick="changePw()">🔑 تغيير الباسورد</button>`:''}
+   <button class="btn sec" onclick="lockNow()">🔒 قفل التطبيق دلوقتي</button>
+   <div class="info">عدد الموظفين: <b>${S.emps.length}</b><br>آخر تعديل على البيانات: ${fmtTime(S.updatedAt)}${A?`<br>آخر ملف تحديث اتبعت: ${fmtTime(S.lastBackup)}`:''}</div>
+   ${A?`<button class="btn red" onclick="wipeAll()">حذف كل الموظفين</button>`:''}
+   <button class="btn sec" onclick="closeModal()">إغلاق</button></div>`);
+}
+function pickFile(cb){const i=$('hidFile');i.value='';i.onchange=()=>{if(i.files[0])cb(i.files[0]);};i.click();}
+
+/* ---------- استيراد إكسل ---------- */
+const HDR={name:['الاسم','اسم','الاسم بالكامل','الاسم رباعي','اسم الموظف','name'],birth:['تاريخ الميلاد','الميلاد','تاريخ ميلاد','birth','birthdate','dob'],
+  nid:['الرقم القومي','رقم قومي','الرقم القومى','القومي','national id','nid'],address:['العنوان','عنوان','محل الاقامه','الاقامه','address'],
+  dept:['الجهة','الجهه','جهه','جهة العمل','القسم','الاداره','الوحده','dept','department'],notes:['ملاحظات','ملاحظه','notes']};
+function matchHdr(h){const n=norm(h);for(const k in HDR)if(HDR[k].some(x=>norm(x)===n))return k;for(const k in HDR)if(HDR[k].some(x=>norm(x).length>3&&n.includes(norm(x))))return k;return null;}
+let pending=null;
+function pickExcel(){pickFile(async f=>{
+  try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
+    let best=null;
+    for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+      for(let r=0;r<Math.min(15,rows.length);r++){const map={};rows[r].forEach((h,c)=>{const k=matchHdr(h);if(k&&map[k]===undefined)map[k]=c;});
+        if(map.name!==undefined){best={sn,rows,hr:r,map};break;}}
+      if(best)break;}
+    if(!best){alert('مش لاقي عمود "الاسم" في الملف. تأكد إن أول صف فيه عناوين الأعمدة (الاسم، تاريخ الميلاد، الرقم القومي، العنوان، الجهة).');return;}
+    const recs=[];let skipped=0;
+    for(let r=best.hr+1;r<best.rows.length;r++){const row=best.rows[r];const g=k=>best.map[k]===undefined?'':row[best.map[k]];
+      const name=String(g('name')).replace(/\s+/g,' ').trim();if(!name){if(row.some(x=>String(x).trim()))skipped++;continue;}
+      const nid=cleanNid(g('nid'));let birth=parseDate(g('birth'));if(!birth)birth=nidBirth(nid);
+      recs.push({name,nid,birth,address:String(g('address')).trim(),dept:String(g('dept')).trim(),notes:String(g('notes')).trim()});}
+    const byNid={};S.emps.forEach(e=>{if(e.nid)byNid[e.nid]=e;});
+    let upd=0,neu=0,dupIn=0;const seen={};
+    recs.forEach(x=>{if(x.nid){if(seen[x.nid])dupIn++;seen[x.nid]=1;} if(x.nid&&byNid[x.nid])upd++;else neu++;});
+    const badNid=recs.filter(x=>x.nid&&x.nid.length!==14).length,badDate=recs.filter(x=>x.birth&&!/^\d{4}-\d{2}-\d{2}$/.test(x.birth)).length;
+    const found=Object.keys(best.map).map(k=>F[k]).join('، ');
+    pending=recs;
+    openModal(`<h2>مراجعة قبل الاستيراد</h2><div class="info">
+      الشيت: <b>${esc(best.sn)}</b><br>الأعمدة اللي اتعرفت: <b>${found}</b><br>
+      عدد الموظفين في الملف: <b>${recs.length}</b>
+      ${skipped?`<br>صفوف من غير اسم اتشالت: ${skipped}`:''}
+      ${badNid?`<br><span style="color:var(--amb)">⚠ ${badNid} رقم قومي مش 14 رقم</span>`:''}
+      ${badDate?`<br><span style="color:var(--amb)">⚠ ${badDate} تاريخ ميلاد مش مفهوم</span>`:''}
+      ${dupIn?`<br><span style="color:var(--amb)">⚠ ${dupIn} رقم قومي متكرر جوه الملف</span>`:''}
+      </div>
+      ${S.emps.length?`<p class="hint">عندك دلوقتي ${S.emps.length} موظف في التطبيق. اختار:</p>
+       <button class="btn" onclick="doImport('merge')">دمج: تحديث ${upd} موجود (بالرقم القومي) + إضافة ${neu} جديد</button>
+       <button class="btn red" onclick="doImport('replace')">استبدال: امسح القديم كله وحط الملف ده</button>`
+      :`<button class="btn grn" onclick="doImport('replace')">استيراد ${recs.length} موظف</button>`}
+      <button class="btn sec" onclick="pending=null;closeModal()">إلغاء</button>`);
+  }catch(e){alert('مقدرتش أقرا الملف: '+e.message);}
+});}
+async function doImport(mode){
+  if(!pending)return;const now=Date.now();
+  if(mode==='replace'){if(S.emps.length&&!confirm('هيتمسح كل الموجود ويتحط الملف الجديد. متأكد؟'))return;
+    S.emps=pending.map(x=>Object.assign({id:uid(),updatedAt:now},x));}
+  else{const byNid={};S.emps.forEach(e=>{if(e.nid)byNid[e.nid]=e;});
+    pending.forEach(x=>{const e=x.nid&&byNid[x.nid];
+      if(e){for(const k of ['name','birth','address','dept','notes'])if(x[k])e[k]=x[k];e.updatedAt=now;}
+      else{const n=Object.assign({id:uid(),updatedAt:now},x);S.emps.push(n);if(n.nid)byNid[n.nid]=n;}});}
+  const n=pending.length;pending=null;buildIndex();await save();fillDepts();render();closeModal();
+  toast(`تم ✓ — إجمالي الموظفين دلوقتي ${S.emps.length}`);
+}
+
+/* ---------- تصدير إكسل ---------- */
+function exportExcel(){
+  const list=filtered(); // نفس نتيجة البحث والفلتر المعروضين
+  if(!list.length){toast('مفيش بيانات للتصدير');return;}
+  const data=[['الاسم','الرقم القومي','تاريخ الميلاد','السن','العنوان','الجهة','ملاحظات']]
+    .concat(list.map(e=>[e.name,e.nid,showDate(e.birth),age(e.birth)??'',e.address,e.dept,e.notes]));
+  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:30},{wch:16},{wch:12},{wch:6},{wch:30},{wch:18},{wch:25}];
+  ws['!views']=[{RTL:true}];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'الموظفين');
+  const t=new Date();XLSX.writeFile(wb,`الموظفين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.xlsx`);
+  toast(`اتصدر ${list.length} موظف`);
+}
+
+/* ---------- ملف التحديث / النسخة الاحتياطية ---------- */
+async function shareUpdate(){
+  const now=Date.now();
+  const blob=await encryptObj({emps:S.emps,updatedAt:S.updatedAt},S.key,S.salt);
+  const j=JSON.stringify(Object.assign({app:'emp-db',v:1,createdAt:now,count:S.emps.length},blob));
+  const t=new Date();const name=`تحديث-الموظفين-${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.json`;
+  const file=new File([j],name,{type:'application/json'});
+  let ok=false;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'تحديث بيانات الموظفين'});ok=true;}catch(e){if(e.name==='AbortError')return;}
+  }
+  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast('الملف اتنزل في Downloads — ابعته من واتساب');ok=true;}
+  S.lastBackup=now;await save(false);
+  closeModal();
+}
+function pickUpdate(){pickFile(async f=>{
+  const pw=prompt('اكتب الباسورد بتاع ملف التحديث:');if(!pw)return;
+  try{const r=await readUpdateFile(f,pw);const n=(r.obj.emps||[]).length;
+    if((r.obj.updatedAt||0)<S.updatedAt&&!confirm('الملف ده أقدم من البيانات اللي عندك. تكمل برضه؟'))return;
+    if(!confirm(`هيتحط ${n} موظف مكان البيانات الحالية (${S.emps.length}). تكمل؟`))return;
+    S.emps=r.obj.emps||[];S.key=r.key;S.salt=r.salt;S.updatedAt=r.obj.updatedAt||Date.now();
+    await save(false);
+    buildIndex();fillDepts();render();closeModal();toast(`تم التحديث ✓ — ${n} موظف`);
+  }catch(e){alert(e.message);}
+});}
+
+async function changePw(){
+  openModal(`<h2>تغيير الباسورد</h2>
+   <label>الباسورد الحالي</label><input id="cOld" class="inp" type="password">
+   <label>الباسورد الجديد</label><input id="cN1" class="inp" type="password">
+   <label>تأكيد الجديد</label><input id="cN2" class="inp" type="password">
+   <div class="hint">بعد التغيير لازم تبعت ملف تحديث جديد للمستخدمين وتقولهم الباسورد الجديد.</div>
+   <div id="cErr" class="err"></div>
+   <button class="btn" onclick="doChangePw()">تغيير</button><button class="btn sec" onclick="openMenu()">رجوع</button>`);
+}
+async function doChangePw(){
+  const o=$('cOld').value,n1=$('cN1').value,n2=$('cN2').value;$('cErr').textContent='';
+  try{await decryptBlob(await kvGet('vault'),o);}catch(e){$('cErr').textContent='الباسورد الحالي غلط';return;}
+  if(n1.length<6){$('cErr').textContent='الجديد لازم 6 على الأقل';return;}
+  if(n1!==n2){$('cErr').textContent='الجديد مش زي التأكيد';return;}
+  S.salt=crypto.getRandomValues(new Uint8Array(16));S.key=await deriveKey(n1,S.salt);
+  await save(false);closeModal();toast('اتغير الباسورد ✓');
+}
+async function wipeAll(){
+  if(!confirm('هيتمسح كل الموظفين من الموبايل ده. متأكد؟'))return;
+  if(prompt('عشان تأكد، اكتب كلمة: حذف')!=='حذف')return;
+  S.emps=[];await save();fillDepts();render();closeModal();toast('اتمسح كل شيء');
+}
+
+boot();
+</script>
+</body>
+</html>
